@@ -59,7 +59,7 @@ void CMTPMainMenu::SetVisible(bool visible, bool interactive)
         m_visible = visible;
         m_root->SetVisible(visible);
         if (visible)
-            m_root->MoveToFront();
+            m_root->BringToFront();
     }
 }
 
