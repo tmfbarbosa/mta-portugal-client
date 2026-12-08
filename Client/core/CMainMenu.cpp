@@ -14,6 +14,7 @@
 #include "CNewsBrowser.h"
 #include "CLanguageSelector.h"
 #include "CDiscordRichPresence.h"
+#include "MTP/CMTPMainMenu.h"
 
 #define NATIVE_RES_X 1280.0f
 #define NATIVE_RES_Y 1024.0f
@@ -344,10 +345,12 @@ CMainMenu::CMainMenu(CGUI* pManager)
     m_pFeatureBranchAlertLabel->SetHorizontalAlign(CGUI_ALIGN_HORIZONTALCENTER);
     m_pFeatureBranchAlertLabel->SetVerticalAlign(CGUI_ALIGN_VERTICALCENTER);
 #endif
+    m_mtpMenu = std::make_unique<CMTPMainMenu>(pManager, *this);
 }
 
 CMainMenu::~CMainMenu()
 {
+    m_mtpMenu.reset();
     auto destroyElement = [this](auto*& element)
     {
         if (!element)
@@ -719,6 +722,24 @@ void CMainMenu::Update()
     m_ServerBrowser.Update();
     m_ServerInfo.DoPulse();
     m_pLanguageSelector->DoPulse();
+    SyncMTPMenu();
+}
+
+void CMainMenu::SyncMTPMenu()
+{
+    if (!m_mtpMenu)
+        return;
+
+    // Keep the native fade/cursor lifecycle and in-game menu; replace only offline content.
+    const bool useMTP = !m_bIsIngame && m_mtpMenu->IsEnabled();
+    if (useMTP)
+        m_pCanvas->SetVisible(false);
+    else if (m_mtpOfflineActive)
+        m_pCanvas->SetVisible(m_ucFade != FADE_INVISIBLE);
+    m_mtpOfflineActive = useMTP;
+    m_mtpMenu->SetVisible(useMTP && m_bIsVisible && !m_Settings.IsVisible(), m_ucFade == FADE_VISIBLE);
+    if (useMTP)
+        SetMenuUnhovered();
 }
 
 void CMainMenu::Show(bool bOverlay)
@@ -782,6 +803,7 @@ void CMainMenu::SetVisible(bool bVisible, bool bOverlay, bool bFrameDelay)
     }
 
     m_bHideGame = !bOverlay;
+    SyncMTPMenu();
 }
 
 bool CMainMenu::IsVisible()
@@ -821,6 +843,7 @@ void CMainMenu::SetIsIngame(bool bIsIngame)
         }
         m_iMoveStartPos = m_menuAY;
     }
+    SyncMTPMenu();
 }
 
 bool CMainMenu::GetIsIngame()
