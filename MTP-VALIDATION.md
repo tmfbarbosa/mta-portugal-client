@@ -14,10 +14,27 @@ Base: `20738cd809610388d2a08e199e783fbae75ea933`, branch `feat/mtp-client-phase1
 
 ## Limites desta validação
 
-A tentativa de invocar MSBuild falhou porque `msbuild` não está disponível. Também não foram encontrados `cl` nem uma instalação Visual Studio nos locais habituais. **Não foi compilado nem executado um cliente MTA com estas alterações.** A geração da solução e a revisão de APIs não provam que o código compila ou que a UI renderiza corretamente.
+A tentativa de invocar MSBuild localmente falhou porque `msbuild` não está disponível. Também não foram encontrados `cl` nem uma instalação Visual Studio nos locais habituais. A compilação foi por isso transferida para GitHub Actions. **O cliente ainda não foi executado para testar a UI ou a ligação.**
 
 Não foram executados testes no servidor real. Faltam o endpoint confirmado, a verificação de compatibilidade cliente 1.7 DEV/servidor e todos os testes de aceitação listados em `MTP-CLIENT.md`.
 
 ## Publicação
 
-O fork `tmfbarbosa/mta-portugal-client` foi criado através da sessão GitHub do navegador. A API ligada permite ler o repositório, mas a criação da branch devolveu HTTP 403 (`Resource not accessible by integration`). O ensaio de push via Git local falhou por falta de autenticação. Os commits locais e os patches exportados preservam o trabalho até a ligação GitHub receber acesso de escrita. Não considerar um PR publicado sem confirmar a respetiva URL.
+O acesso de escrita do conector foi concedido pelo utilizador e os commits foram publicados na branch `feat/mtp-client-phase1`. O [PR #1](https://github.com/tmfbarbosa/mta-portugal-client/pull/1) está aberto como rascunho. As árvores dos commits publicados foram comparadas com as árvores locais, com resultado idêntico.
+
+## Compilação no GitHub Actions
+
+A [primeira execução](https://github.com/tmfbarbosa/mta-portugal-client/actions/runs/48060857640) compilou com sucesso Windows x64/ARM64 e Linux x64/ARM64. Esses resultados não validam o Client Core, excluído das plataformas diferentes de x86. macOS foi cancelado.
+
+Windows x86 encontrou um único erro de compilação no código MTP: `C2039`, por usar `MoveToFront` em vez de `CGUIElement::BringToFront`. A chamada foi corrigida no commit `8b4c0bf`, confirmada no SDK real e reformatada. A [compilação do PR](https://github.com/tmfbarbosa/mta-portugal-client/actions/runs/48078514452) foi iniciada para verificar a correção.
+
+A [execução da branch corrigida](https://github.com/tmfbarbosa/mta-portugal-client/actions/runs/48078500439), no commit `8b4c0bfc405ae0cac9b4f22b5c113df9de896edc`, **passou em Windows x86, x64 e ARM64 e em Linux x64 e ARM64**. O job `windows-win32` terminou com sucesso e os logs registam:
+
+- Compilação de `CMTPConfig.cpp` e `CMTPMainMenu.cpp`.
+- Geração de `Bin/mta/core.dll` pelo projeto Client Core.
+- `Build succeeded` e `0 Error(s)`.
+- Criação do artefacto `InstallFiles-win32` (228 679 955 bytes), disponível nessa execução. SHA-256 do artefacto: `ff489b737fc742d3b07170b42ba36ca60e3fd7f263bc3232cbbed107d0fbf958`.
+
+O [workflow Tests](https://github.com/tmfbarbosa/mta-portugal-client/actions/runs/48078514470) também passou: **313 testes de 73 suites**, em x86 Debug. São testes existentes do projeto; não incluem aceitação visual ou gameplay do menu MTP.
+
+A execução duplicada associada ao evento do PR e os trabalhos macOS podem ter um estado independente; não são a evidência utilizada para a compilação x86 acima. Os testes dentro do jogo, cancelamento de ligação, resoluções, transições e compatibilidade com o servidor continuam pendentes. O artefacto é uma build DEV para teste numa instalação separada, não uma release pública.
