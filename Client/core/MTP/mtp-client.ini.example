@@ -1,0 +1,5 @@
+; Copy to <client installation>/mta/mtp-client.ini, then restart the client.
+; Host only: no mtasa:// prefix, port, path or password. Empty host disables Join.
+[server]
+host=
+port=22003

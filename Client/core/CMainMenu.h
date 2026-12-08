@@ -22,6 +22,7 @@ class CMainMenu;
 #include <Graphics/CGraphics.h>
 class CNewsBrowser;
 class CLanguageSelector;
+class CMTPMainMenu;
 
 #define CORE_MTA_NEWS_ITEMS 3
 
@@ -82,6 +83,10 @@ public:
     bool WarnIfLocalServerUnsupported();
 
 private:
+    void                          SyncMTPMenu();
+    std::unique_ptr<CMTPMainMenu> m_mtpMenu;
+    bool                          m_mtpOfflineActive{};
+
     sMenuItem* CreateItem(unsigned char menuType, const char* szFilename, CVector2D vecRelPosition);
     bool       SetItemHoverProgress(sMenuItem* pItem, float fProgress, bool bHovering);
 
